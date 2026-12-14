@@ -5,6 +5,9 @@
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
 #include <linux/workqueue.h>
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs.h>
+#endif
 
 #include "preinit/preinit.h"
 #include "policy/allowlist.h"
@@ -137,6 +140,11 @@ int __init kernelsu_init(void)
     }
 
 	ksu_init_symbol_resolver();
+
+#ifdef CONFIG_KSU_SUSFS
+	susfs_init();
+#endif
+
 	ksu_module_blacklist_init();
 	ksu_feature_init();
 

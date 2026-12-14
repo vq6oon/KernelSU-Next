@@ -235,6 +235,9 @@ void apply_kernelsu_rules()
 	ksu_destroy_sepolicy(old_pol);
 
 	reset_avc_cache();
+#ifdef CONFIG_KSU_SUSFS
+	susfs_set_batch_sid();
+#endif
 out_unlock:
 	mutex_unlock(&selinux_state.policy_mutex);
 #else
@@ -272,6 +275,9 @@ do_stop_machine:
 out_reset_avc:
 	smp_mb();
 	reset_avc_cache();
+#ifdef CONFIG_KSU_SUSFS
+	susfs_set_batch_sid();
+#endif
 #endif
 }
 
@@ -638,6 +644,9 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
 	ksu_destroy_sepolicy(old_pol);
 
 	reset_avc_cache();
+#ifdef CONFIG_KSU_SUSFS
+	susfs_set_batch_sid();
+#endif
 	ret = success_cmd_count;
 	goto out_unlock;
 
@@ -779,6 +788,9 @@ out_done:
 	 * a stale AVC cache would keep serving the pre-batch decisions.
 	 */
 	reset_avc_cache();
+#ifdef CONFIG_KSU_SUSFS
+	susfs_set_batch_sid();
+#endif
 
 	if (ret)
 		goto out_free;

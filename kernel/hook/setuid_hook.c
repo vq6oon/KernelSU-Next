@@ -13,6 +13,11 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 #include <linux/uidgid.h>
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs.h>
+#include <linux/susfs_def.h>
+#include <linux/workqueue.h>
+#endif
 
 #include "policy/app_profile.h"
 #include "policy/allowlist.h"
@@ -26,11 +31,31 @@
 #include "feature/kernel_umount.h"
 #include "compat/kernel_compat.h"
 
+#ifdef CONFIG_KSU_SUSFS
+static void ksu_handle_extra_susfs_work(void)
+{
+	/* Extra SUSFS work must run in process context; the queue is async. */
+	queue_work(system_unbound_wq, &susfs_extra_works);
+}
+#endif
+
 int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
 {
     // we rely on the fact that zygote always call setresuid(3) with same uids
 
     pr_info("handle_setresuid from %d to %d\n", old_uid, new_uid);
+
+#ifdef CONFIG_KSU_SUSFS
+    // Isolated services and normal user apps must have their sus mounts hidden.
+    if (is_isolated_process(new_uid) ||
+        (likely(is_appuid(new_uid)) && ksu_uid_should_umount(new_uid))) {
+        susfs_set_current_proc_no_su();
+        susfs_set_current_proc_umounted();
+        susfs_set_current_proc_umounted_for_zygote_next();
+        ksu_handle_extra_susfs_work();
+        return 0;
+    }
+#endif
 
     if (unlikely(is_uid_manager(new_uid))) {
 

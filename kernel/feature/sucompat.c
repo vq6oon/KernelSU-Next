@@ -37,6 +37,9 @@
 #include "selinux/selinux.h"
 #include "sulog/event.h"
 #include "util.h"
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs_def.h>
+#endif
 
 #define SU_PATH "/system/bin/su"
 #define SH_PATH "/system/bin/sh"
@@ -154,6 +157,11 @@ static long ksu_handle_execve_sucompat_common(const char __user **filename_user,
 
 	if (!ksu_su_compat_enabled)
 		goto do_orig_execve;
+
+#ifdef CONFIG_KSU_SUSFS
+	if (likely(susfs_is_current_proc_no_su()))
+		goto do_orig_execve;
+#endif
 
 	if (!ksu_is_allow_uid_for_current(current_uid().val))
 		goto do_orig_execve;

@@ -18,6 +18,9 @@
 #include "feature/adb_root.h"
 #include "setuid_hook.h"
 #include "selinux/selinux.h"
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs_def.h>
+#endif
 #include "compat/kernel_compat.h"
 #include "runtime/ksud.h"
 
@@ -297,6 +300,10 @@ int ksu_handle_init_mark_tracker(const char __user **filename_user)
 	} else if (likely(strstr(path, "/app_process") == NULL && strstr(path, "/adbd") == NULL &&
 			  strstr(path, "/stub_zygote") == NULL)) {
 		pr_info("hook_manager: unmark %d exec %s\n", current->pid, path);
+#ifdef CONFIG_KSU_SUSFS
+		/* init-spawned non-zygote processes never need sucompat checks */
+		susfs_set_current_proc_no_su();
+#endif
 		ksu_clear_task_tracepoint_flag_if_needed(current);
 	}
 

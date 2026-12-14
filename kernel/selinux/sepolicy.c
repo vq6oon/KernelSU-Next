@@ -18,6 +18,11 @@
 #include "ss/symtab.h"
 #include "compat/kernel_compat.h" // Add check Huawei Device
 
+#ifdef CONFIG_KSU_SUSFS
+extern int susfs_add_sus_avd_allowed_by_type(u32 s_type, u32 t_type, u16 type, u32 orig_avd_allowed);
+extern int susfs_add_sus_type(const char *secctx, u32 type_value);
+#endif // #ifdef CONFIG_KSU_SUSFS
+
 #define KSU_SUPPORT_ADD_TYPE
 
 /*
@@ -359,6 +364,10 @@ static bool add_rule_raw(struct policydb *db, struct type_datum *src,
             if (!node)
                 return false;
         }
+
+#ifdef CONFIG_KSU_SUSFS
+        susfs_add_sus_avd_allowed_by_type(src->value, tgt->value, cls->value, node->datum.u.data);
+#endif // #ifdef CONFIG_KSU_SUSFS
 
         if (invert) {
             if (perm)
@@ -852,6 +861,9 @@ static bool add_type(struct policydb *db, const char *type_name, bool attr)
                 1);
     }
 
+#ifdef CONFIG_KSU_SUSFS
+    susfs_add_sus_type(type_name, type->value);
+#endif // #ifdef CONFIG_KSU_SUSFS
     return true;
 #elif defined(CONFIG_IS_HW_HISI)
 	/*
