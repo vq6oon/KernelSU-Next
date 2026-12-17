@@ -549,7 +549,11 @@ static int do_get_hook_mode(void __user *arg)
 	struct ksu_get_hook_mode_cmd cmd = {0};
 	const char *type = "Kprobes";
 
-#ifndef KSU_KPROBES_HOOK
+#ifdef CONFIG_KSU_SUSFS
+	/* SUSFS patches the kernel source in place, so the manual hooks are
+	 * backed by inline hooks; report that as the hook mode. */
+	type = "Inline";
+#elif !defined(KSU_KPROBES_HOOK)
 	type = "Manual";
 #endif
 
